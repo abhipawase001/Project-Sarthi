@@ -27,6 +27,7 @@ export type Database = {
           status: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           ai_explanation?: string | null
           bus_id: string
@@ -70,6 +71,7 @@ export type Database = {
           route: string
           speed: number
         }
+        ComputedFields: never
         Insert: {
           accuracy_m?: number | null
           bus_id: string
@@ -139,6 +141,7 @@ export type Database = {
           route: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           capacity?: number
           created_at?: string
@@ -179,6 +182,7 @@ export type Database = {
           role: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           auth_user_id?: string | null
           created_at?: string
@@ -216,6 +220,7 @@ export type Database = {
           odometer_km: number | null
           refueled_at: string
         }
+        ComputedFields: never
         Insert: {
           bus_reg: string
           cost?: number | null
@@ -246,6 +251,7 @@ export type Database = {
           status: string
           stop_id: string | null
         }
+        ComputedFields: never
         Insert: {
           bus_id?: string | null
           created_at?: string
@@ -281,6 +287,7 @@ export type Database = {
           text: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           audio_base64: string
           created_at?: string
@@ -317,6 +324,7 @@ export type Database = {
           stop_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           call_hash: string
@@ -358,6 +366,7 @@ export type Database = {
           route: string
           speed: number
         }
+        ComputedFields: never
         Insert: {
           accuracy_m?: number | null
           bus_id: string
@@ -413,6 +422,7 @@ export type Database = {
           shift_start: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           bus_reg?: string | null
           conductor_id?: string | null
@@ -493,6 +503,7 @@ export type Database = {
           notes: string | null
           serviced_at: string
         }
+        ComputedFields: never
         Insert: {
           bus_reg: string
           id?: string
@@ -524,6 +535,7 @@ export type Database = {
           threshold_min: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           bus_id: string
           created_at?: string
@@ -562,6 +574,7 @@ export type Database = {
           stop_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string
@@ -599,6 +612,7 @@ export type Database = {
           route: string | null
           started_at: string
         }
+        ComputedFields: never
         Insert: {
           bus_reg?: string | null
           distance_km?: number | null
@@ -640,6 +654,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -664,6 +679,7 @@ export type Database = {
           route: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           capacity?: number | null
           health_score?: number | null
@@ -688,6 +704,7 @@ export type Database = {
           role: string | null
           status: string | null
         }
+        ComputedFields: never
         Insert: {
           id?: string | null
           name?: string | null
@@ -713,6 +730,7 @@ export type Database = {
           status: string | null
           stop_id: string | null
         }
+        ComputedFields: never
         Insert: {
           bus_id?: string | null
           created_at?: string | null
@@ -735,7 +753,7 @@ export type Database = {
     Functions: {
       driver_end_shift: { Args: { _roster_id: string }; Returns: number }
       driver_start_shift: { Args: { _roster_id: string }; Returns: string }
-      link_driver_account: { Args: never; Returns: string }
+      link_driver_account: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       app_role: "admin" | "dispatcher" | "viewer"
