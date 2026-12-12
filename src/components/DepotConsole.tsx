@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { generateRoster, depotCommand } from "@/lib/depot-ai.functions";
@@ -21,6 +21,8 @@ import {
   Pencil,
   Save,
   LogOut,
+  Paperclip,
+  ExternalLink,
 } from "lucide-react";
 
 type Tab = "roster" | "fleet" | "crew" | "trips" | "fuel";
@@ -74,6 +76,7 @@ interface FuelLog {
   cost: number | null;
   odometer_km: number | null;
   refueled_at: string;
+  receipt_path: string | null;
 }
 interface ServiceLog {
   id: string;
@@ -153,7 +156,7 @@ export function DepotConsole() {
         .limit(100),
       supabase
         .from("fuel_logs")
-        .select("id,bus_reg,liters,cost,odometer_km,refueled_at")
+        .select("id,bus_reg,liters,cost,odometer_km,refueled_at,receipt_path")
         .order("refueled_at", { ascending: false })
         .limit(100),
       supabase
@@ -1266,6 +1269,8 @@ function FuelTab({
   const [serviceKind, setServiceKind] = useState("Oil change");
   const [serviceNotes, setServiceNotes] = useState("");
   const [nextDue, setNextDue] = useState("");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const receiptInputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   async function save() {
     onError("");
@@ -1281,11 +1286,43 @@ function FuelTab({
       return;
     }
     setBusy(true);
+    let receiptPath: string | null = null;
+    if (receiptFile) {
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) {
+        onError("Your staff sign-in has expired. Sign in again before saving this receipt.");
+        setBusy(false);
+        return;
+      }
+      const extensions: Record<string, string> = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "application/pdf": "pdf",
+      };
+      const extension = extensions[receiptFile.type];
+      if (!extension || receiptFile.size > 10 * 1024 * 1024) {
+        onError("Choose a JPG, PNG, WebP, or PDF receipt up to 10 MB.");
+        setBusy(false);
+        return;
+      }
+      const path = `${userData.user.id}/${crypto.randomUUID()}.${extension}`;
+      const { data: uploadedReceipt, error: uploadError } = await supabase.storage
+        .from("sarthi-fuel-receipts")
+        .upload(path, receiptFile, { contentType: receiptFile.type, upsert: false });
+      if (uploadError) {
+        onError(`Receipt upload failed: ${uploadError.message}`);
+        setBusy(false);
+        return;
+      }
+      receiptPath = uploadedReceipt.path;
+    }
     const { error } = await supabase.from("fuel_logs").insert({
       bus_reg: reg,
       liters: Number(liters),
       cost: cost ? Number(cost) : null,
       odometer_km: odometer ? Number(odometer) : null,
+      receipt_path: receiptPath,
     });
     if (error) {
       onError(error.message);
@@ -1295,6 +1332,8 @@ function FuelTab({
     setLiters("");
     setCost("");
     setOdometer("");
+    setReceiptFile(null);
+    if (receiptInputRef.current) receiptInputRef.current.value = "";
     onSuccess("Fuel entry saved.");
     setBusy(false);
     await onChange();
@@ -1332,6 +1371,23 @@ function FuelTab({
     setNextDue("");
     setBusy(false);
     await onChange();
+  }
+  async function openReceipt(path: string) {
+    const newTab = window.open("about:blank", "_blank");
+    if (!newTab) {
+      onError("Allow pop-ups to open the private receipt.");
+      return;
+    }
+    newTab.opener = null;
+    const { data, error } = await supabase.storage
+      .from("sarthi-fuel-receipts")
+      .createSignedUrl(path, 60);
+    if (error || !data?.signedUrl) {
+      newTab.close();
+      onError(error?.message ?? "The receipt could not be opened.");
+      return;
+    }
+    newTab.location.href = data.signedUrl;
   }
   return (
     <div className="space-y-5">
@@ -1379,6 +1435,17 @@ function FuelTab({
               placeholder="Odometer km"
             />
           </div>
+          <Label htmlFor="fuel-receipt" className="mb-2 block text-xs text-muted-foreground">
+            Receipt attachment (optional, up to 10 MB)
+          </Label>
+          <Input
+            ref={receiptInputRef}
+            id="fuel-receipt"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            onChange={(event) => setReceiptFile(event.target.files?.[0] ?? null)}
+            className="mb-3"
+          />
           <Button onClick={save} disabled={busy || !reg} className="w-full">
             {busy ? <Loader2 className="animate-spin" /> : <Fuel />}Save fuel entry
           </Button>
@@ -1443,7 +1510,7 @@ function FuelTab({
         </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Table headers={["Date", "Bus", "Fuel", "Cost", "Odometer"]}>
+        <Table headers={["Date", "Bus", "Fuel", "Cost", "Odometer", "Receipt"]}>
           {fuelLogs.map((entry) => (
             <tr key={entry.id} className="border-b border-border">
               <td className="p-3 text-xs">{new Date(entry.refueled_at).toLocaleString()}</td>
@@ -1455,11 +1522,25 @@ function FuelTab({
               <td className="p-3">
                 {entry.odometer_km == null ? "—" : `${entry.odometer_km.toLocaleString()} km`}
               </td>
+              <td className="p-3">
+                {entry.receipt_path ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    aria-label={`View fuel receipt for ${entry.bus_reg}`}
+                    onClick={() => void openReceipt(entry.receipt_path ?? "")}
+                  >
+                    <ExternalLink /> View
+                  </Button>
+                ) : (
+                  <span className="text-muted-foreground">—</span>
+                )}
+              </td>
             </tr>
           ))}
           {!fuelLogs.length && (
             <tr>
-              <td colSpan={5} className="p-5 text-center text-sm text-muted-foreground">
+              <td colSpan={6} className="p-5 text-center text-sm text-muted-foreground">
                 No fuel entries recorded.
               </td>
             </tr>

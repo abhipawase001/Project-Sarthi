@@ -64,6 +64,13 @@
       "when": 1794556171564,
       "tag": "0008_grant_depot_manager_on_confirm",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797089968852,
+      "tag": "0009_add_private_fuel_receipt_attachments",
+      "breakpoints": true
     }
   ]
 }

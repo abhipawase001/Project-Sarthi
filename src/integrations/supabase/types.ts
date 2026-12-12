@@ -218,6 +218,7 @@ export type Database = {
           id: string
           liters: number
           odometer_km: number | null
+          receipt_path: string | null
           refueled_at: string
         }
         ComputedFields: never
@@ -227,6 +228,7 @@ export type Database = {
           id?: string
           liters: number
           odometer_km?: number | null
+          receipt_path?: string | null
           refueled_at?: string
         }
         Update: {
@@ -235,6 +237,7 @@ export type Database = {
           id?: string
           liters?: number
           odometer_km?: number | null
+          receipt_path?: string | null
           refueled_at?: string
         }
         Relationships: []
