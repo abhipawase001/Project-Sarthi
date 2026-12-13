@@ -36,11 +36,35 @@ export const smsReply = createServerFn({ method: "POST" })
 
 /** Whether a real SMS provider is wired up (drives the badge on the UI). */
 export const smsProviderStatus = createServerFn({ method: "GET" }).handler(async () => {
-  const hasTwilio = Boolean(process.env["TWILIO_API_KEY"]);
-  const hasGateway = Boolean(process.env["GATEWAYAPI_API_KEY"]);
+  const twilioApiKey = process.env["TWILIO_API_KEY"];
+  const gatewayKey = process.env["LOVABLE_API_KEY"];
+  const twilioAuthToken = process.env["TWILIO_AUTH_TOKEN"];
+  let numberAvailable: boolean | null = null;
+
+  if (twilioApiKey && gatewayKey) {
+    try {
+      const response = await fetch(
+        "https://connector-gateway.lovable.dev/twilio/IncomingPhoneNumbers.json?PageSize=1",
+        {
+          headers: {
+            Authorization: `Bearer ${gatewayKey}`,
+            "X-Connection-Api-Key": twilioApiKey,
+          },
+        },
+      );
+      if (response.ok) {
+        const result = (await response.json()) as { incoming_phone_numbers?: unknown[] };
+        numberAvailable = (result.incoming_phone_numbers?.length ?? 0) > 0;
+      }
+    } catch {
+      numberAvailable = null;
+    }
+  }
+
   return {
-    live: hasTwilio || hasGateway,
-    provider: hasTwilio ? "twilio" : hasGateway ? "gatewayapi" : null,
-    webhookConfigured: Boolean(process.env["SMS_WEBHOOK_SECRET"]),
+    connected: Boolean(twilioApiKey),
+    signatureVerificationReady: Boolean(twilioAuthToken),
+    numberAvailable,
+    live: Boolean(twilioApiKey && twilioAuthToken && numberAvailable),
   };
 });

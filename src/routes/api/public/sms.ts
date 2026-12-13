@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "crypto";
 import { z } from "zod";
 import { parseSms, emptySession, type SmsSession } from "@/lib/sms-engine";
 import { getFreshLiveFleet } from "@/lib/live-fleet.server";
+import { verifyTwilioSignature } from "@/lib/twilio-webhook";
 
 /**
  * Inbound SMS webhook.
@@ -57,16 +58,27 @@ export const Route = createFileRoute("/api/public/sms")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const contentType = request.headers.get("content-type") ?? "";
+        const simulatorRequest = contentType.includes("application/json");
+        const authToken = process.env["TWILIO_AUTH_TOKEN"];
+        const twilioVerified = Boolean(
+          !simulatorRequest && authToken && (await verifyTwilioSignature(request, authToken)),
+        );
         const secret = process.env["SMS_WEBHOOK_SECRET"];
-        const dryRun = !secret;
+        let sharedSecretVerified = false;
 
-        if (secret) {
+        if (!simulatorRequest && !twilioVerified && secret) {
           const url = new URL(request.url);
           const provided = request.headers.get("x-sms-secret") ?? url.searchParams.get("key") ?? "";
-          if (!safeEqual(provided, secret)) {
-            return new Response("Invalid signature", { status: 401 });
-          }
+          sharedSecretVerified = safeEqual(provided, secret);
         }
+        if (!simulatorRequest && !twilioVerified && !sharedSecretVerified) {
+          return new Response(
+            authToken || secret ? "Invalid webhook signature" : "SMS webhook verification is not configured",
+            { status: authToken || secret ? 401 : 503 },
+          );
+        }
+        const dryRun = simulatorRequest;
 
         let payload: z.infer<typeof payloadSchema>;
         try {
@@ -75,7 +87,7 @@ export const Route = createFileRoute("/api/public/sms")({
           return new Response("Bad request", { status: 400 });
         }
 
-        const salt = secret ?? "sarthi-sms-dry-run";
+        const salt = authToken ?? secret ?? "sarthi-sms-dry-run";
         const phoneHash = hashPhone(payload.from, salt);
 
         let session: SmsSession = emptySession;
@@ -145,8 +157,11 @@ export const Route = createFileRoute("/api/public/sms")({
         }
 
         const wantsXml =
-          (request.headers.get("user-agent") ?? "").includes("Twilio") ||
-          new URL(request.url).searchParams.get("format") === "twiml";
+          !simulatorRequest &&
+          (twilioVerified ||
+            (sharedSecretVerified &&
+              ((request.headers.get("user-agent") ?? "").includes("Twilio") ||
+                new URL(request.url).searchParams.get("format") === "twiml")));
 
         if (wantsXml) {
           return new Response(twiml(result.reply), {
@@ -158,7 +173,7 @@ export const Route = createFileRoute("/api/public/sms")({
       GET: async () =>
         Response.json({
           service: "sarthi-sms",
-          status: process.env["SMS_WEBHOOK_SECRET"] ? "live" : "dry-run",
+          status: process.env["TWILIO_AUTH_TOKEN"] ? "signature-verified" : "simulator-only",
           usage: "POST { from, body } or provider form-encoded payload",
         }),
     },

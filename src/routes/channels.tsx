@@ -1,13 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Nav } from "@/components/Nav";
-import { MessageSquare, Phone, Send, Smartphone } from "lucide-react";
+import { Check, Copy, MessageSquare, Phone, Send, Smartphone } from "lucide-react";
 import { STOPS } from "@/lib/mockData";
-import { smsReply } from "@/lib/sms.functions";
+import { smsProviderStatus, smsReply } from "@/lib/sms.functions";
 import { emptySession, type SmsSession } from "@/lib/sms-engine";
 import { SmsEtaConsole } from "@/components/SmsEtaConsole";
 import { IvrConsole } from "@/components/IvrConsole";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/channels")({
   head: () => ({
@@ -45,6 +46,8 @@ function ChannelsPage() {
             they own — pick a route and stop below and get the exact SMS a feature phone receives.
           </p>
         </div>
+
+        <TwilioSetup />
 
         <SmsEtaConsole />
 
@@ -91,6 +94,96 @@ function ChannelsPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function TwilioSetup() {
+  const getStatus = useServerFn(smsProviderStatus);
+  const [status, setStatus] = useState<Awaited<ReturnType<typeof getStatus>> | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const smsUrl = "https://project-sarthi.lovable.app/api/public/sms";
+  const voiceUrl = "https://project-sarthi.lovable.app/api/public/ivr?format=twiml";
+
+  useEffect(() => {
+    let active = true;
+    void getStatus()
+      .then((result) => {
+        if (active) setStatus(result);
+      })
+      .catch(() => {
+        if (active) setStatus(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [getStatus]);
+
+  async function copy(label: string, value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(label);
+      window.setTimeout(() => setCopied(null), 1800);
+    } catch {
+      setCopied(null);
+    }
+  }
+
+  return (
+    <section className="surface border border-border p-4 space-y-4" aria-labelledby="twilio-setup-title">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="twilio-setup-title" className="font-display text-lg font-semibold">
+            Real phone replies
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Incoming texts receive live ETA replies; calls use the live multilingual menu.
+          </p>
+        </div>
+        <div className="text-sm" role="status" aria-live="polite">
+          {status?.live ? (
+            <span className="inline-flex items-center gap-2 text-eco">
+              <Check className="size-4" /> Number and reply verification ready
+            </span>
+          ) : status?.connected ? (
+            <span className="text-warn">
+              {status.numberAvailable === false
+                ? "Twilio is connected, but this account has no phone number yet."
+                : status.signatureVerificationReady
+                  ? "Reply checks are ready; waiting for a Twilio phone number."
+                  : "Twilio is connected; secure reply verification is not configured."}
+            </span>
+          ) : (
+            <span className="text-muted-foreground">Checking phone-service connection…</span>
+          )}
+        </div>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        {[
+          ["SMS message URL", smsUrl],
+          ["Voice call URL", voiceUrl],
+        ].map(([label, url]) => (
+          <div key={label} className="flex min-w-0 items-center gap-2 border border-border p-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-xs text-muted-foreground">{label}</div>
+              <code className="mt-1 block break-all text-xs">{url}</code>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              aria-label={`Copy ${label}`}
+              title={copied === label ? "Copied" : `Copy ${label}`}
+              onClick={() => void copy(label, url)}
+            >
+              {copied === label ? <Check /> : <Copy />}
+            </Button>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Set these as the incoming SMS and Voice URLs for your Twilio number after one is active. The app checks Twilio signatures before saving phone sessions.
+      </p>
+    </section>
   );
 }
 

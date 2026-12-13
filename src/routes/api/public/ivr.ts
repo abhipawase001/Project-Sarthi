@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from "crypto";
 import { z } from "zod";
 import { initialCall, ivrStep, type IvrCallState, type IvrLang } from "@/lib/ivr-engine";
 import { getFreshLiveFleet } from "@/lib/live-fleet.server";
+import { verifyTwilioSignature } from "@/lib/twilio-webhook";
 
 /**
  * Sarthi toll-free voice line webhook (Exotel / Twilio compatible).
@@ -91,15 +92,27 @@ export const Route = createFileRoute("/api/public/ivr")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const contentType = request.headers.get("content-type") ?? "";
+        const simulatorRequest = contentType.includes("application/json");
+        const authToken = process.env["TWILIO_AUTH_TOKEN"];
+        const twilioVerified = Boolean(
+          !simulatorRequest && authToken && (await verifyTwilioSignature(request, authToken)),
+        );
         const secret = process.env["IVR_WEBHOOK_SECRET"];
-        const dryRun = !secret;
         const url = new URL(request.url);
+        let sharedSecretVerified = false;
 
-        if (secret) {
+        if (!simulatorRequest && !twilioVerified && secret) {
           const provided = request.headers.get("x-ivr-secret") ?? url.searchParams.get("key") ?? "";
-          if (!safeEqual(provided, secret))
-            return new Response("Invalid signature", { status: 401 });
+          sharedSecretVerified = safeEqual(provided, secret);
         }
+        if (!simulatorRequest && !twilioVerified && !sharedSecretVerified) {
+          return new Response(
+            authToken || secret ? "Invalid webhook signature" : "IVR webhook verification is not configured",
+            { status: authToken || secret ? 401 : 503 },
+          );
+        }
+        const dryRun = simulatorRequest;
 
         let payload: z.infer<typeof payloadSchema>;
         try {
@@ -108,7 +121,7 @@ export const Route = createFileRoute("/api/public/ivr")({
           return new Response("Bad request", { status: 400 });
         }
 
-        const salt = secret ?? "sarthi-ivr-dry-run";
+        const salt = authToken ?? secret ?? "sarthi-ivr-dry-run";
         const callHash = hash(payload.callSid, salt);
         const phoneHash = payload.from ? hash(payload.from, salt) : null;
 
@@ -185,9 +198,13 @@ export const Route = createFileRoute("/api/public/ivr")({
         const play = audioUrl(origin, step.say, step.next.lang);
         const action = `${origin}/api/public/ivr${url.search}`;
 
-        const format =
-          url.searchParams.get("format") ??
-          ((request.headers.get("user-agent") ?? "").includes("Twilio") ? "twiml" : "");
+        const format = simulatorRequest
+          ? ""
+          : twilioVerified
+            ? "twiml"
+            : sharedSecretVerified
+              ? (url.searchParams.get("format") ?? "")
+              : "";
 
         if (format === "twiml") {
           return new Response(twiml(play, action, step.expectDigits, step.hangup), {
@@ -216,7 +233,7 @@ export const Route = createFileRoute("/api/public/ivr")({
       GET: async () =>
         Response.json({
           service: "sarthi-ivr",
-          status: process.env["IVR_WEBHOOK_SECRET"] ? "live" : "dry-run",
+          status: process.env["TWILIO_AUTH_TOKEN"] ? "signature-verified" : "simulator-only",
           usage:
             "POST { callSid, from, digits } — add ?format=twiml or ?format=exotel for provider XML",
         }),
