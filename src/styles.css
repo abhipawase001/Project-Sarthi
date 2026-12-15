@@ -74,10 +74,12 @@
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
-  html, body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); }
-  body { background-attachment: fixed; }
+  * { border-color: var(--color-border); -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--background); color: var(--foreground); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overscroll-behavior-y: contain; }
+  body { background-attachment: fixed; padding-bottom: env(safe-area-inset-bottom); }
   h1,h2,h3,h4 { font-family: var(--font-display); letter-spacing: -0.02em; }
+  button, a, input, select, textarea { transition-property: color, background-color, border-color, opacity, box-shadow; transition-duration: 150ms; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 }
 
 @layer utilities {

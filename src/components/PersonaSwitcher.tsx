@@ -27,7 +27,10 @@ export function PersonaSwitcher() {
               to={to}
               onClick={() => setOpen(false)}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs text-muted-foreground hover:text-foreground"
-              activeProps={{ className: "inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs bg-primary text-primary-foreground" }}
+              activeProps={{
+                className:
+                  "inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-xs bg-primary text-primary-foreground",
+              }}
             >
               <Icon className="size-3.5" /> {label}
             </Link>

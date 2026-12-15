@@ -21,7 +21,8 @@ const LANG_NAME = {
 
 type Lang = z.infer<typeof ChatInput>["language"];
 
-const EMERGENCY_RE = /\b(sos|emergency|help me|danger|harass|accident|medical|police|112|madad|bachao)\b/i;
+const EMERGENCY_RE =
+  /\b(sos|emergency|help me|danger|harass|accident|medical|police|112|madad|bachao)\b/i;
 
 function buildLocalSarthiReply(message: string, lang: Lang, liveContext?: string): string {
   if (EMERGENCY_RE.test(message)) {

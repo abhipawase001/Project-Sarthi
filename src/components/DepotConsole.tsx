@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { generateRoster, depotCommand } from "@/lib/depot-ai.functions";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,10 @@ import {
   LogOut,
   Paperclip,
   ExternalLink,
+  Eye,
+  EyeOff,
+  Mail,
+  KeyRound,
 } from "lucide-react";
 
 type Tab = "roster" | "fleet" | "crew" | "trips" | "fuel";
@@ -87,6 +92,40 @@ interface ServiceLog {
   next_due_km: number | null;
 }
 
+interface RosterDraft {
+  bus_reg: string;
+  driver_id: string;
+  conductor_id: string;
+  route: string;
+  shift_start: string;
+  shift_end: string;
+}
+
+interface RosterGenerationResult {
+  roster?: RosterDraft[];
+  reasoning?: string;
+}
+
+interface DepotCommandArgs {
+  bus_reg?: string;
+  status?: string;
+  liters?: number;
+  cost?: number;
+  kind?: string;
+  driver_name?: string;
+  shift_start?: string;
+  shift_end?: string;
+}
+
+interface DepotCommandResult {
+  action: string;
+  args: DepotCommandArgs;
+  speak: string;
+}
+
+const DESIGNATED_MANAGER_EMAIL = "abhipawase2005@gmail.com";
+const STAFF_EMAIL_STORAGE_KEY = "sarthi.depot.staffEmail.v1";
+
 function todayInIndia() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
 }
@@ -131,9 +170,14 @@ export function DepotConsole() {
   const [accessChecking, setAccessChecking] = useState(true);
   const [staffSessionPresent, setStaffSessionPresent] = useState(false);
   const [staffAllowed, setStaffAllowed] = useState(false);
-  const [staffEmail, setStaffEmail] = useState("");
+  const [signedInEmail, setSignedInEmail] = useState<string | null>(null);
+  const [staffEmail, setStaffEmail] = useState(DESIGNATED_MANAGER_EMAIL);
   const [staffPassword, setStaffPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [staffSignUp, setStaffSignUp] = useState(false);
+  const [staffAuthBusy, setStaffAuthBusy] = useState(false);
   const [staffAuthError, setStaffAuthError] = useState("");
+  const [staffAuthInfo, setStaffAuthInfo] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState<string>("");
   const [cmd, setCmd] = useState("");
@@ -177,18 +221,28 @@ export function DepotConsole() {
     setLoading(false);
   }
   useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STAFF_EMAIL_STORAGE_KEY);
+      if (saved) setStaffEmail(saved);
+    } catch {
+      /* ignore storage access errors */
+    }
     let active = true;
-    const checkAccess = async (userId: string | null) => {
+    const checkAccess = async (userId: string | null, email?: string | null) => {
       if (!userId) {
         if (active) {
           setStaffSessionPresent(false);
           setStaffAllowed(false);
+          setSignedInEmail(null);
           setAccessChecking(false);
           setLoading(false);
         }
         return;
       }
-      if (active) setStaffSessionPresent(true);
+      if (active) {
+        setStaffSessionPresent(true);
+        setSignedInEmail(email ?? null);
+      }
       const { data, error } = await supabase
         .from("user_roles")
         .select("role")
@@ -204,11 +258,13 @@ export function DepotConsole() {
       if (allowed) await refresh();
       else setLoading(false);
     };
-    void supabase.auth.getUser().then(({ data }) => checkAccess(data.user?.id ?? null));
+    void supabase.auth
+      .getUser()
+      .then(({ data }) => checkAccess(data.user?.id ?? null, data.user?.email ?? null));
     const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
         setAccessChecking(true);
-        void checkAccess(session?.user.id ?? null);
+        void checkAccess(session?.user.id ?? null, session?.user.email ?? null);
       }
     });
     return () => {
@@ -219,12 +275,99 @@ export function DepotConsole() {
 
   async function signInStaff(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const normalizedEmail = staffEmail.trim().toLowerCase();
+    setStaffAuthBusy(true);
     setStaffAuthError("");
-    const { error } = await supabase.auth.signInWithPassword({
-      email: staffEmail.trim(),
-      password: staffPassword,
-    });
-    if (error) setStaffAuthError(error.message);
+    setStaffAuthInfo("");
+    try {
+      localStorage.setItem(STAFF_EMAIL_STORAGE_KEY, normalizedEmail);
+    } catch {
+      /* ignore storage errors */
+    }
+    try {
+      if (staffSignUp) {
+        const { data, error } = await supabase.auth.signUp({
+          email: normalizedEmail,
+          password: staffPassword,
+          options: { emailRedirectTo: `${window.location.origin}/portal?tab=ops` },
+        });
+        if (error) {
+          setStaffAuthError(error.message);
+          return;
+        }
+        if (data.session) {
+          toast.success("Depot manager account created and signed in.");
+        } else {
+          const msg =
+            "Confirmation email sent. Confirm the link in your inbox to activate depot admin access.";
+          setStaffAuthInfo(msg);
+          toast.success(msg);
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password: staffPassword,
+        });
+        if (error) {
+          setStaffAuthError(error.message);
+          return;
+        }
+        toast.success(`Signed in as ${normalizedEmail}`);
+      }
+    } finally {
+      setStaffAuthBusy(false);
+    }
+  }
+
+  async function sendMagicLink() {
+    const normalizedEmail = staffEmail.trim().toLowerCase();
+    if (!normalizedEmail) {
+      setStaffAuthError("Enter your depot email address first.");
+      return;
+    }
+    setStaffAuthBusy(true);
+    setStaffAuthError("");
+    setStaffAuthInfo("");
+    try {
+      const { error } = await supabase.auth.signInWithOtp({
+        email: normalizedEmail,
+        options: { emailRedirectTo: `${window.location.origin}/portal?tab=ops` },
+      });
+      if (error) {
+        setStaffAuthError(error.message);
+        return;
+      }
+      const msg = `Magic sign-in link sent to ${normalizedEmail}.`;
+      setStaffAuthInfo(msg);
+      toast.success(msg);
+    } finally {
+      setStaffAuthBusy(false);
+    }
+  }
+
+  async function resetStaffPassword() {
+    const normalizedEmail = staffEmail.trim().toLowerCase();
+    if (!normalizedEmail) {
+      setStaffAuthError("Enter your depot email address first.");
+      return;
+    }
+    setStaffAuthBusy(true);
+    setStaffAuthError("");
+    setStaffAuthInfo("");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, {
+        redirectTo: `${window.location.origin}/portal?tab=ops`,
+      });
+      if (error) {
+        setStaffAuthError(error.message);
+        return;
+      }
+      const msg = `Password reset email sent to ${normalizedEmail}.`;
+      setStaffAuthInfo(msg);
+      toast.success(msg);
+    } finally {
+      setStaffAuthBusy(false);
+    }
   }
 
   const driverById = (id: string | null) => drivers.find((d) => d.id === id)?.name ?? "—";
@@ -233,7 +376,7 @@ export function DepotConsole() {
     setAiBusy(true);
     setAiNote("");
     try {
-      const res = await genRoster({
+      const res = (await genRoster({
         data: {
           date: todayInIndia(),
           buses: buses.map((b) => ({ reg_no: b.reg_no, route: b.route, status: b.status })),
@@ -246,13 +389,13 @@ export function DepotConsole() {
           })),
           notes: "Morning peak 6-10, evening peak 17-20",
         },
-      });
-      const rows = (res as any).roster ?? [];
+      })) as RosterGenerationResult;
+      const rows = res.roster ?? [];
       if (rows.length) {
         const today = todayInIndia();
         const existing = new Set(roster.map((r) => `${r.bus_reg}:${r.driver_id}:${r.shift_start}`));
         const additions = rows.filter(
-          (r: any) => !existing.has(`${r.bus_reg}:${r.driver_id}:${r.shift_start}`),
+          (r) => !existing.has(`${r.bus_reg}:${r.driver_id}:${r.shift_start}`),
         );
         if (!additions.length) {
           setAiNote("No new assignments to add; existing roster entries were preserved.");
@@ -260,15 +403,16 @@ export function DepotConsole() {
         }
         const { error } = await supabase
           .from("roster")
-          .insert(additions.map((r: any) => ({ ...r, duty_date: today, status: "scheduled" })));
+          .insert(additions.map((r) => ({ ...r, duty_date: today, status: "scheduled" })));
         if (error) throw error;
-        setAiNote((res as any).reasoning ?? "Roster regenerated.");
+        setAiNote(res.reasoning ?? "Roster regenerated.");
         await refresh();
       } else {
         setAiNote("AI did not return any assignments.");
       }
-    } catch (e: any) {
-      setAiNote(`⚠️ ${e.message}`);
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "Could not generate roster.";
+      setAiNote(`⚠️ ${message}`);
     } finally {
       setAiBusy(false);
     }
@@ -279,11 +423,7 @@ export function DepotConsole() {
     if (!text) return;
     setCmd("");
     try {
-      const res = (await runCmd({ data: { text } })) as {
-        action: string;
-        args: any;
-        speak: string;
-      };
+      const res = (await runCmd({ data: { text } })) as DepotCommandResult;
       let ok = true;
       // Execute a few common actions
       if (res.action === "set_bus_status" && res.args?.bus_reg) {
@@ -331,8 +471,9 @@ export function DepotConsole() {
       setCmdLog((l) =>
         [{ q: text, a: res.speak ?? `Action: ${res.action}`, ok }, ...l].slice(0, 8),
       );
-    } catch (e: any) {
-      setCmdLog((l) => [{ q: text, a: `⚠️ ${e.message}`, ok: false }, ...l].slice(0, 8));
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "Command failed.";
+      setCmdLog((l) => [{ q: text, a: `⚠️ ${message}`, ok: false }, ...l].slice(0, 8));
     }
   }
 
@@ -483,16 +624,26 @@ export function DepotConsole() {
     <div className="min-h-screen">
       <div className="mx-auto max-w-7xl px-6 py-6 space-y-5">
         {accessChecking ? (
-          <div className="surface border border-border p-8 text-center text-sm text-muted-foreground">
+          <div className="surface rounded-2xl border border-border p-8 text-center text-sm text-muted-foreground">
             Checking depot access…
           </div>
         ) : !staffAllowed ? (
-          <section className="mx-auto max-w-md surface border border-border p-6">
-            <h1 className="font-display text-2xl font-bold">Depot staff sign-in</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
+          <section className="mx-auto max-w-md surface rounded-2xl border border-border p-6 shadow-[var(--shadow-card)]">
+            <div className="mb-5 flex items-center gap-3">
+              <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
+                <Users className="size-5" />
+              </div>
+              <div>
+                <h1 className="font-display text-2xl font-bold">Depot staff sign-in</h1>
+                <p className="text-xs text-muted-foreground">
+                  Manager & dispatcher operations access
+                </p>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground">
               {staffSessionPresent
-                ? "This signed-in account is not assigned the depot manager or dispatcher role."
-                : "Use an account already assigned the depot manager or dispatcher role."}
+                ? `Signed in as ${signedInEmail ?? "current user"}, which does not have the depot manager or dispatcher role.`
+                : "Sign in with the designated depot manager Gmail or an authorized dispatcher account."}
             </p>
             {staffSessionPresent && (
               <Button
@@ -508,7 +659,18 @@ export function DepotConsole() {
             )}
             <form onSubmit={signInStaff} className="mt-5 space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="staff-email">Email</Label>
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="staff-email">Email</Label>
+                  {staffEmail.trim().toLowerCase() !== DESIGNATED_MANAGER_EMAIL && (
+                    <button
+                      type="button"
+                      onClick={() => setStaffEmail(DESIGNATED_MANAGER_EMAIL)}
+                      className="text-[11px] font-mono text-primary hover:underline"
+                    >
+                      Use {DESIGNATED_MANAGER_EMAIL}
+                    </button>
+                  )}
+                </div>
                 <Input
                   id="staff-email"
                   type="email"
@@ -519,21 +681,80 @@ export function DepotConsole() {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="staff-password">Password</Label>
-                <Input
-                  id="staff-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={staffPassword}
-                  onChange={(event) => setStaffPassword(event.target.value)}
-                  required
-                />
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="staff-password">Password</Label>
+                  {!staffSignUp && (
+                    <button
+                      type="button"
+                      onClick={() => void resetStaffPassword()}
+                      disabled={staffAuthBusy}
+                      className="text-[11px] text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+                    >
+                      <KeyRound className="size-3" /> Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Input
+                    id="staff-password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete={staffSignUp ? "new-password" : "current-password"}
+                    minLength={8}
+                    value={staffPassword}
+                    onChange={(event) => setStaffPassword(event.target.value)}
+                    className="pr-10"
+                    required
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
               </div>
-              <Button className="w-full" type="submit">
-                <Users />
-                Sign in
+              <Button className="w-full" type="submit" disabled={staffAuthBusy}>
+                {staffAuthBusy ? <Loader2 className="animate-spin" /> : <Users />}
+                {staffSignUp ? "Create & activate manager account" : "Sign in"}
               </Button>
             </form>
+
+            <div className="mt-3 grid grid-cols-1 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full"
+                disabled={staffAuthBusy}
+                onClick={() => void sendMagicLink()}
+              >
+                <Mail className="size-4" />
+                Email one-click sign-in link
+              </Button>
+            </div>
+
+            <div className="mt-3 flex items-center justify-between text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setStaffSignUp((v) => !v);
+                  setStaffAuthError("");
+                  setStaffAuthInfo("");
+                }}
+                className="text-primary hover:underline"
+              >
+                {staffSignUp
+                  ? "Already registered? Sign in with password"
+                  : "First-time setup? Create manager account"}
+              </button>
+            </div>
+
+            {staffAuthInfo && (
+              <p className="mt-3 text-sm text-eco" role="status">
+                {staffAuthInfo}
+              </p>
+            )}
             {!staffSessionPresent && staffAuthError && (
               <p className="mt-3 text-sm text-destructive" role="alert">
                 {staffAuthError}
@@ -549,8 +770,24 @@ export function DepotConsole() {
                   Drivers, buses, shifts, fuel & service — all in one AI-assisted console.
                 </p>
               </div>
-              <div className="text-[11px] font-mono text-eco flex items-center gap-2">
-                <CheckCircle2 className="size-3.5" /> ZERO PAPERWORK
+              <div className="flex items-center gap-3 flex-wrap">
+                {signedInEmail && (
+                  <span className="text-xs font-mono text-muted-foreground">{signedInEmail}</span>
+                )}
+                <div className="text-[11px] font-mono text-eco flex items-center gap-1.5">
+                  <CheckCircle2 className="size-3.5" /> ZERO PAPERWORK
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    await supabase.auth.signOut();
+                    toast.info("Signed out of Depot Admin.");
+                  }}
+                >
+                  <LogOut className="size-3.5" />
+                  Sign out
+                </Button>
               </div>
             </div>
 
@@ -622,7 +859,7 @@ export function DepotConsole() {
             {loading && <div className="text-sm text-muted-foreground">Loading depot data…</div>}
             {loadError && (
               <div
-                className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+                className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
                 role="alert"
               >
                 {loadError}
@@ -630,14 +867,17 @@ export function DepotConsole() {
             )}
             {saveError && (
               <div
-                className="border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+                className="rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
                 role="alert"
               >
                 {saveError}
               </div>
             )}
             {saveMessage && (
-              <div className="border border-eco/40 bg-eco/10 p-3 text-sm text-eco" role="status">
+              <div
+                className="rounded-xl border border-eco/40 bg-eco/10 p-3 text-sm text-eco"
+                role="status"
+              >
                 {saveMessage}
               </div>
             )}
@@ -677,7 +917,7 @@ export function DepotConsole() {
                 </div>
                 <form
                   onSubmit={saveAssignment}
-                  className="grid gap-3 border border-border p-4 md:grid-cols-6 md:items-end"
+                  className="grid gap-3 rounded-2xl surface border border-border p-4 md:grid-cols-6 md:items-end"
                 >
                   <label className="space-y-1 text-xs text-muted-foreground">
                     Bus

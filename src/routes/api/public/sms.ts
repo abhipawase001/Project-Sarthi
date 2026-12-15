@@ -74,7 +74,9 @@ export const Route = createFileRoute("/api/public/sms")({
         }
         if (!simulatorRequest && !twilioVerified && !sharedSecretVerified) {
           return new Response(
-            authToken || secret ? "Invalid webhook signature" : "SMS webhook verification is not configured",
+            authToken || secret
+              ? "Invalid webhook signature"
+              : "SMS webhook verification is not configured",
             { status: authToken || secret ? 401 : 503 },
           );
         }

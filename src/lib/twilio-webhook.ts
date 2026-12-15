@@ -5,7 +5,9 @@ export async function verifyTwilioSignature(request: Request, authToken: string)
   if (!signature || !contentType.includes("application/x-www-form-urlencoded")) return false;
 
   const parameters = new URLSearchParams(await request.clone().text());
-  const entries = Array.from(parameters.entries()).sort(([left], [right]) => left.localeCompare(right));
+  const entries = Array.from(parameters.entries()).sort(([left], [right]) =>
+    left.localeCompare(right),
+  );
   let signedValue = new URL(request.url).href;
   for (const [key, value] of entries) signedValue += key + value;
 

@@ -1,7 +1,7 @@
 import { ClientMap } from "@/components/ClientMap";
 import { LiveIncidents } from "@/components/LiveIncidents";
 import { AnomalyPanel } from "@/components/AnomalyPanel";
-import { useLiveBuses } from "@/hooks/useLiveBuses";
+import { useFleetPreview } from "@/hooks/useFleetPreview";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -18,7 +18,16 @@ import {
   Cell,
 } from "recharts";
 import { CITY_KPIS, HOURLY_RIDERSHIP, OCCUPANCY_DIST, ROUTE_PERF } from "@/lib/mockData";
-import { Users, Activity, Leaf, Clock, Bus as BusIcon } from "lucide-react";
+import {
+  Users,
+  Activity,
+  Leaf,
+  Clock,
+  Bus as BusIcon,
+  Play,
+  Square,
+  type LucideIcon,
+} from "lucide-react";
 
 const tooltipStyle = {
   contentStyle: {
@@ -32,23 +41,59 @@ const tooltipStyle = {
 };
 
 export function AuthorityConsole() {
-  const buses = useLiveBuses(2000);
+  const { buses, realBuses, isSimulated, simEnabled, setSimEnabled } = useFleetPreview();
+  const activeCount = buses.length;
+
   return (
     <div className="min-h-screen">
       <div className="mx-auto max-w-7xl px-6 py-6 space-y-6">
-        <div>
-          <h1 className="text-3xl font-bold">Authority Command Center</h1>
-          <p className="text-sm text-muted-foreground">
-            Sangamner Municipal Transport · live operations
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-3xl font-bold">Authority Command Center</h1>
+              {isSimulated && (
+                <span className="text-[11px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-accent/15 text-accent border border-accent/30">
+                  Demo Simulation
+                </span>
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Sangamner Municipal Transport · live operations
+            </p>
+          </div>
+
+          {realBuses.length === 0 && (
+            <button
+              type="button"
+              onClick={() => setSimEnabled((v) => !v)}
+              className={`px-3.5 py-2 rounded-xl text-sm border inline-flex items-center gap-2 transition-colors ${
+                simEnabled
+                  ? "bg-accent/15 text-accent border-accent/40 hover:bg-accent/20"
+                  : "bg-eco/15 text-eco border-eco/40 hover:bg-eco/20"
+              }`}
+            >
+              {simEnabled ? (
+                <>
+                  <Square className="size-3.5" /> Stop Demo Fleet
+                </>
+              ) : (
+                <>
+                  <Play className="size-3.5" /> Preview Demo Fleet
+                </>
+              )}
+            </button>
+          )}
         </div>
 
         {/* KPI strip */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           <Kpi
             icon={BusIcon}
-            label="Buses Live"
-            value={`${CITY_KPIS.busesLive}/${CITY_KPIS.totalBuses}`}
+            label={isSimulated ? "Demo Buses" : "Buses Live"}
+            value={`${activeCount}/${CITY_KPIS.totalBuses}`}
+            sub={
+              realBuses.length > 0 ? "Real GPS stream" : isSimulated ? "Simulated" : "Pilot avg 6"
+            }
           />
           <Kpi
             icon={Users}
@@ -204,7 +249,7 @@ function Kpi({
   accent,
   eco,
 }: {
-  icon: any;
+  icon: LucideIcon;
   label: string;
   value: string;
   sub?: string;
@@ -228,6 +273,7 @@ function Kpi({
     </div>
   );
 }
+
 function Row({ k, v }: { k: string; v: string }) {
   return (
     <div className="flex justify-between border-b border-border py-1.5">

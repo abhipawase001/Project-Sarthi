@@ -9,7 +9,7 @@ import {
 } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
-import { PersonaSwitcher } from "@/components/PersonaSwitcher";
+import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
   return (
@@ -72,24 +72,47 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { name: "theme-color", content: "#0b1220" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+      { name: "theme-color", content: "#191d1c" },
       { title: "Sarthi — Real-Time Public Transport for Small Cities" },
-      { name: "description", content: "Project Sarthi by Amrut Coders (SIH 2025): hybrid GPS + Edge AI bus tracking, multi-channel SMS/IVR/WhatsApp access and eco-rewards for tier-2 India." },
+      {
+        name: "description",
+        content:
+          "Project Sarthi by Amrut Coders (SIH 2025): hybrid GPS + Edge AI bus tracking, multi-channel SMS/IVR/WhatsApp access and eco-rewards for tier-2 India.",
+      },
       { name: "author", content: "Team Amrut Coders" },
       { property: "og:title", content: "Sarthi — Real-Time Public Transport for Small Cities" },
-      { property: "og:description", content: "Project Sarthi by Amrut Coders (SIH 2025): hybrid GPS + Edge AI bus tracking, multi-channel SMS/IVR/WhatsApp access and eco-rewards for tier-2 India." },
+      {
+        property: "og:description",
+        content:
+          "Project Sarthi by Amrut Coders (SIH 2025): hybrid GPS + Edge AI bus tracking, multi-channel SMS/IVR/WhatsApp access and eco-rewards for tier-2 India.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "Sarthi — Real-Time Public Transport for Small Cities" },
-      { name: "twitter:description", content: "Project Sarthi by Amrut Coders (SIH 2025): hybrid GPS + Edge AI bus tracking, multi-channel SMS/IVR/WhatsApp access and eco-rewards for tier-2 India." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/b1ccbd6a-eb9b-4b80-814a-1eb76bdb5b1f/id-preview-2d3ff8d9--a41fb8e8-384e-4edc-a608-23bebc1c41fd.lovable.app-1779431836441.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/b1ccbd6a-eb9b-4b80-814a-1eb76bdb5b1f/id-preview-2d3ff8d9--a41fb8e8-384e-4edc-a608-23bebc1c41fd.lovable.app-1779431836441.png" },
+      {
+        name: "twitter:description",
+        content:
+          "Project Sarthi by Amrut Coders (SIH 2025): hybrid GPS + Edge AI bus tracking, multi-channel SMS/IVR/WhatsApp access and eco-rewards for tier-2 India.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/b1ccbd6a-eb9b-4b80-814a-1eb76bdb5b1f/id-preview-2d3ff8d9--a41fb8e8-384e-4edc-a608-23bebc1c41fd.lovable.app-1779431836441.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/b1ccbd6a-eb9b-4b80-814a-1eb76bdb5b1f/id-preview-2d3ff8d9--a41fb8e8-384e-4edc-a608-23bebc1c41fd.lovable.app-1779431836441.png",
+      },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap",
+      },
       { rel: "stylesheet", href: appCss },
     ],
   }),
@@ -119,7 +142,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
-      <PersonaSwitcher />
+      <Toaster position="top-right" richColors />
     </QueryClientProvider>
   );
 }

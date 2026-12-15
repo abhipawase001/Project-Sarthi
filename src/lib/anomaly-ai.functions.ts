@@ -16,18 +16,21 @@ const LOCAL_EXPLANATIONS: Record<string, { cause: string; action: string }> = {
   },
   traffic_jam: {
     cause: "Heavy local congestion near junction/market corridor slowing movement below 5 km/h.",
-    action: "Alert downstream stops via SMS/IVR and check if a reserve bus should cover the next trip.",
+    action:
+      "Alert downstream stops via SMS/IVR and check if a reserve bus should cover the next trip.",
   },
   overspeed: {
     cause: "Driver is compensating for earlier delay on an open highway stretch.",
     action: "Send a speed advisory to the driver and monitor the next 2 GPS pings.",
   },
   long_idle: {
-    cause: "Bus stationary for over 5 minutes — possible unscheduled halt, breakdown, or shift break.",
+    cause:
+      "Bus stationary for over 5 minutes — possible unscheduled halt, breakdown, or shift break.",
     action: "Call the assigned driver to confirm vehicle health and dispatch relief if stalled.",
   },
   ghost_bus: {
-    cause: "GPS telemetry dropped in a low-coverage patch or phone battery/location permission paused.",
+    cause:
+      "GPS telemetry dropped in a low-coverage patch or phone battery/location permission paused.",
     action: "Contact driver via phone and switch passenger ETAs to the next scheduled bus.",
   },
   route_deviation: {

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import { askSarthi } from "@/lib/sarthi.functions";
 import { MessageCircle, X, Send, Mic, Loader2, Languages } from "lucide-react";
 import type { Bus } from "@/lib/mockData";
@@ -18,10 +19,25 @@ const GREETING: Record<Lang, string> = {
   mr: "नमस्कार! मी सारथी आहे. लाइव बस, ETA किंवा थांब्याबद्दल विचारा.",
 };
 
+const QUICK_PROMPTS: Record<Lang, string[]> = {
+  en: ["Next bus to Market Yard?", "Which bus has seats?", "How to send SOS?"],
+  hi: ["मार्केट यार्ड की अगली बस?", "किस बस में सीट खाली है?", "SOS कैसे भेजें?"],
+  mr: ["मार्केट यार्डची पुढची बस?", "कोणत्या बसमध्ये जागा आहे?", "SOS कसा पाठवायचा?"],
+};
+
+interface SpeechRecognitionInstance {
+  lang: string;
+  interimResults: boolean;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  start: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
+
 declare global {
   interface Window {
-    SpeechRecognition?: any;
-    webkitSpeechRecognition?: any;
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
   }
 }
 
@@ -59,11 +75,9 @@ export function SarthiChat({ buses }: { buses: Bus[] }) {
       });
       setMsgs([...next, { role: "assistant", content: reply }]);
       speak(reply, lang);
-    } catch (e: any) {
-      setMsgs([
-        ...next,
-        { role: "assistant", content: `⚠️ ${e.message ?? "Something went wrong"}` },
-      ]);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Something went wrong";
+      setMsgs([...next, { role: "assistant", content: `⚠️ ${message}` }]);
     } finally {
       setLoading(false);
     }
@@ -71,13 +85,16 @@ export function SarthiChat({ buses }: { buses: Bus[] }) {
 
   function startVoice() {
     const SR = window.SpeechRecognition ?? window.webkitSpeechRecognition;
-    if (!SR) return alert("Voice input not supported in this browser");
+    if (!SR) {
+      toast.info("Voice input is not supported in this browser.");
+      return;
+    }
     const rec = new SR();
     rec.lang = lang === "hi" ? "hi-IN" : lang === "mr" ? "mr-IN" : "en-IN";
     rec.interimResults = false;
-    rec.onresult = (e: any) => {
-      const t = e.results[0][0].transcript;
-      send(t);
+    rec.onresult = (e) => {
+      const t = e.results[0]?.[0]?.transcript ?? "";
+      if (t) void send(t);
     };
     rec.start();
   }
@@ -117,6 +134,7 @@ export function SarthiChat({ buses }: { buses: Bus[] }) {
             </div>
             <button
               onClick={() => setOpen(false)}
+              aria-label="Close Sarthi assistant"
               className="text-muted-foreground hover:text-foreground"
             >
               <X className="size-4" />
@@ -138,8 +156,22 @@ export function SarthiChat({ buses }: { buses: Bus[] }) {
 
           <div ref={scrollRef} className="flex-1 overflow-y-auto p-3 space-y-2 text-sm">
             {msgs.length === 0 && (
-              <div className="text-muted-foreground text-xs surface-2 border border-border rounded-xl p-3">
-                {GREETING[lang]}
+              <div className="space-y-2">
+                <div className="text-muted-foreground text-xs surface-2 border border-border rounded-xl p-3">
+                  {GREETING[lang]}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {QUICK_PROMPTS[lang].map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => void send(prompt)}
+                      className="text-[11px] px-2.5 py-1 rounded-full surface-2 border border-border hover:border-primary text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
             {msgs.map((m, i) => (
@@ -164,7 +196,7 @@ export function SarthiChat({ buses }: { buses: Bus[] }) {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              send(input);
+              void send(input);
             }}
             className="border-t border-border p-2 flex items-center gap-1"
           >
@@ -185,6 +217,7 @@ export function SarthiChat({ buses }: { buses: Bus[] }) {
             <button
               type="submit"
               disabled={loading || !input.trim()}
+              aria-label="Send message"
               className="p-2 rounded-lg bg-primary text-primary-foreground disabled:opacity-50"
             >
               <Send className="size-4" />

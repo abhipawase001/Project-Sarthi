@@ -65,7 +65,9 @@ export async function speak(text: string, lang: IvrLang): Promise<SpokenAudio> {
 
   const cacheable = isCacheable(text);
   const pk = phraseKey(text, lang);
-  let admin: Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"] | null = null;
+  let admin:
+    | Awaited<typeof import("@/integrations/supabase/client.server")>["supabaseAdmin"]
+    | null = null;
 
   if (cacheable) {
     try {

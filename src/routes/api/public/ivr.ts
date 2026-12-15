@@ -108,7 +108,9 @@ export const Route = createFileRoute("/api/public/ivr")({
         }
         if (!simulatorRequest && !twilioVerified && !sharedSecretVerified) {
           return new Response(
-            authToken || secret ? "Invalid webhook signature" : "IVR webhook verification is not configured",
+            authToken || secret
+              ? "Invalid webhook signature"
+              : "IVR webhook verification is not configured",
             { status: authToken || secret ? 401 : 503 },
           );
         }

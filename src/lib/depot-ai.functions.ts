@@ -25,9 +25,7 @@ function buildLocalRoster(data: z.infer<typeof RosterInput>) {
   const sortedDrivers = data.drivers
     .filter((d) => d.role === "driver" && d.status !== "inactive")
     .sort((a, b) => b.rating - a.rating);
-  const conductors = data.drivers.filter(
-    (d) => d.role === "conductor" && d.status !== "inactive",
-  );
+  const conductors = data.drivers.filter((d) => d.role === "conductor" && d.status !== "inactive");
 
   const roster = activeBuses.slice(0, sortedDrivers.length).map((bus, index) => {
     const driver = sortedDrivers[index];

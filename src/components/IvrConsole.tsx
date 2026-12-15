@@ -128,7 +128,9 @@ export function IvrConsole() {
         <button
           onClick={() => setAiVoice((v) => !v)}
           className={`text-[10px] font-mono uppercase tracking-widest px-2 py-1 rounded-lg border ${
-            aiVoice ? "border-accent text-accent bg-accent/10" : "border-border text-muted-foreground"
+            aiVoice
+              ? "border-accent text-accent bg-accent/10"
+              : "border-border text-muted-foreground"
           }`}
         >
           <Volume2 className="size-3 inline mr-1" />
@@ -139,8 +141,9 @@ export function IvrConsole() {
       <div ref={logRef} className="flex-1 p-4 space-y-2 overflow-y-auto">
         {turns.length === 0 && (
           <div className="text-sm text-muted-foreground">
-            Press <span className="text-foreground font-semibold">Call</span> to dial the line. It answers in
-            three languages, then reads live bus arrivals for the stop you choose on the keypad.
+            Press <span className="text-foreground font-semibold">Call</span> to dial the line. It
+            answers in three languages, then reads live bus arrivals for the stop you choose on the
+            keypad.
           </div>
         )}
         {turns.map((t, i) => (

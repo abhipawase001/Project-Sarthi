@@ -29,8 +29,7 @@ function dist(aLat: number, aLng: number, bLat: number, bLng: number) {
   const dLat = toR(bLat - aLat);
   const dLng = toR(bLng - aLng);
   const s =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toR(aLat)) * Math.cos(toR(bLat)) * Math.sin(dLng / 2) ** 2;
+    Math.sin(dLat / 2) ** 2 + Math.cos(toR(aLat)) * Math.cos(toR(bLat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }
 

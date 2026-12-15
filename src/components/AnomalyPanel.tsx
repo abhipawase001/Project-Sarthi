@@ -37,8 +37,9 @@ export function AnomalyPanel({ buses }: { buses: Bus[] }) {
         data: { type: a.type, busId: a.busId, message: a.message, severity: a.severity },
       });
       setExplanations((e) => ({ ...e, [a.id]: explanation }));
-    } catch (err: any) {
-      setExplanations((e) => ({ ...e, [a.id]: `⚠️ ${err.message ?? "Failed"}` }));
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Failed";
+      setExplanations((e) => ({ ...e, [a.id]: `⚠️ ${message}` }));
     } finally {
       setLoadingId(null);
     }
@@ -51,11 +52,17 @@ export function AnomalyPanel({ buses }: { buses: Bus[] }) {
           <h3 className="font-display font-semibold flex items-center gap-2">
             <Zap className="size-4 text-primary" /> AI Anomaly Detection
           </h3>
-          <p className="text-[11px] text-muted-foreground">Live GPS pattern analysis · {items.length} active</p>
+          <p className="text-[11px] text-muted-foreground">
+            Live GPS pattern analysis · {items.length} active
+          </p>
         </div>
         <div className="flex items-center gap-1 text-[10px] font-mono">
-          <span className="px-1.5 py-0.5 rounded bg-destructive/15 text-destructive">{counts.high} HIGH</span>
-          <span className="px-1.5 py-0.5 rounded bg-accent/15 text-accent">{counts.medium} MED</span>
+          <span className="px-1.5 py-0.5 rounded bg-destructive/15 text-destructive">
+            {counts.high} HIGH
+          </span>
+          <span className="px-1.5 py-0.5 rounded bg-accent/15 text-accent">
+            {counts.medium} MED
+          </span>
           <span className="px-1.5 py-0.5 rounded bg-warn/15 text-warn">{counts.low} LOW</span>
         </div>
       </div>
@@ -79,11 +86,16 @@ export function AnomalyPanel({ buses }: { buses: Bus[] }) {
                   </div>
                   {!explanations[a.id] && (
                     <button
-                      onClick={() => ask(a)}
+                      type="button"
+                      onClick={() => void ask(a)}
                       disabled={loadingId === a.id}
                       className="text-[10px] inline-flex items-center gap-1 text-primary hover:underline disabled:opacity-50"
                     >
-                      {loadingId === a.id ? <Loader2 className="size-3 animate-spin" /> : <Sparkles className="size-3" />}
+                      {loadingId === a.id ? (
+                        <Loader2 className="size-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="size-3" />
+                      )}
                       Ask AI
                     </button>
                   )}

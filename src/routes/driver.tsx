@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Nav } from "@/components/Nav";
+import { Footer } from "@/components/Footer";
 import { ClientMap } from "@/components/ClientMap";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -489,13 +490,13 @@ function DriverPage() {
         </div>
 
         {authLoading ? (
-          <div className="surface border border-border p-8 text-center">
+          <div className="surface rounded-2xl border border-border p-8 text-center">
             <Loader2 className="mx-auto size-5 animate-spin" />
           </div>
         ) : !userId ? (
-          <section className="mx-auto max-w-md surface border border-border p-6">
+          <section className="mx-auto max-w-md surface rounded-2xl border border-border p-6 shadow-[var(--shadow-card)]">
             <div className="mb-5 flex items-center gap-3">
-              <div className="grid size-10 place-items-center bg-primary/10 text-primary">
+              <div className="grid size-10 place-items-center rounded-xl bg-primary/10 text-primary">
                 <LogIn className="size-5" />
               </div>
               <div>
@@ -504,6 +505,14 @@ function DriverPage() {
                   Use the email saved in your crew record.
                 </p>
               </div>
+            </div>
+            <div className="mb-5 rounded-xl surface-2 border border-border p-3 text-xs text-muted-foreground space-y-1">
+              <div className="font-mono uppercase tracking-wider text-primary text-[10px]">
+                Shift workflow
+              </div>
+              <div>1. Sign in with your registered crew email.</div>
+              <div>2. Select today&apos;s assigned bus &amp; route shift.</div>
+              <div>3. Tap Start shift to broadcast verified GPS telemetry.</div>
             </div>
             <form className="space-y-4" onSubmit={submitAuth}>
               <div className="space-y-2">
@@ -553,14 +562,14 @@ function DriverPage() {
             )}
           </section>
         ) : linkingDriver ? (
-          <div className="surface border border-border p-8 text-center">
+          <div className="surface rounded-2xl border border-border p-8 text-center">
             <Loader2 className="mx-auto size-5 animate-spin" />
             <p className="mt-3 text-sm text-muted-foreground">
               Checking your crew account and shift assignments…
             </p>
           </div>
         ) : !driverId ? (
-          <section className="mx-auto max-w-xl surface border border-border p-6">
+          <section className="mx-auto max-w-xl surface rounded-2xl border border-border p-6">
             <h2 className="font-display text-xl font-semibold">Crew record not linked</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               {authMessage || "Checking your confirmed email against the crew list…"}
@@ -572,7 +581,7 @@ function DriverPage() {
           </section>
         ) : (
           <div className="grid gap-4 lg:grid-cols-[390px_1fr]">
-            <section className="surface border border-border p-5 space-y-5">
+            <section className="surface rounded-2xl border border-border p-5 space-y-5">
               <div className="flex items-center justify-between">
                 <div>
                   <div className="text-xs uppercase text-muted-foreground">Today’s assignments</div>
@@ -590,7 +599,7 @@ function DriverPage() {
                 </Button>
               </div>
               {assignments.length === 0 ? (
-                <div className="border border-border p-4 text-sm text-muted-foreground">
+                <div className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
                   No bus has been assigned to your crew record for today. Contact the depot to
                   schedule your shift.
                 </div>
@@ -602,7 +611,7 @@ function DriverPage() {
                       type="button"
                       disabled={shift}
                       onClick={() => setAssignmentId(assignment.id)}
-                      className={`w-full border p-3 text-left transition ${assignmentId === assignment.id ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"}`}
+                      className={`w-full rounded-xl border p-3 text-left transition ${assignmentId === assignment.id ? "border-primary bg-primary/10" : "border-border hover:border-primary/50"}`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-sm">
@@ -670,7 +679,7 @@ function DriverPage() {
                       id="driver-occupancy"
                       value={occupancy}
                       onChange={(event) => setOccupancy(event.target.value as typeof occupancy)}
-                      className="mt-2 h-9 w-full border border-input bg-background px-3 text-sm capitalize"
+                      className="mt-2 h-9 w-full rounded-lg border border-input bg-background px-3 text-sm capitalize"
                     >
                       <option value="low">Low</option>
                       <option value="medium">Medium</option>
@@ -714,7 +723,7 @@ function DriverPage() {
             </section>
 
             <section className="space-y-4">
-              <div className="surface border border-border p-4">
+              <div className="surface rounded-2xl border border-border p-4">
                 <div className="mb-3 flex items-center gap-2 text-sm font-medium">
                   <RouteIcon className="size-4 text-primary" />
                   Assigned route
@@ -730,7 +739,7 @@ function DriverPage() {
                   </p>
                 )}
               </div>
-              <div className="surface h-[min(65vh,620px)] min-h-[360px] overflow-hidden border border-border">
+              <div className="surface rounded-2xl h-[min(65vh,620px)] min-h-[360px] overflow-hidden border border-border">
                 {meLive ? (
                   <ClientMap buses={[meLive]} selectedRoute={meLive.route} />
                 ) : (
@@ -751,6 +760,7 @@ function DriverPage() {
           </div>
         )}
       </div>
+      <Footer />
     </div>
   );
 }
