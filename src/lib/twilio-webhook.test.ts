@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
-import { describe, expect, it } from "bun:test";
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
 import { verifyTwilioSignature } from "./twilio-webhook";
 
 const token = "0123456789abcdef0123456789abcdef";
@@ -30,7 +31,7 @@ describe("Twilio webhook signatures", () => {
       Body: "ETA R1",
     });
 
-    expect(await verifyTwilioSignature(request, token)).toBe(true);
+    assert.equal(await verifyTwilioSignature(request, token), true);
   });
 
   it("rejects a signature when the callback URL changes", async () => {
@@ -40,7 +41,7 @@ describe("Twilio webhook signatures", () => {
     });
     const changedUrl = new Request("https://project-sarthi.lovable.app/api/public/ivr", request);
 
-    expect(await verifyTwilioSignature(changedUrl, token)).toBe(false);
+    assert.equal(await verifyTwilioSignature(changedUrl, token), false);
   });
 
   it("rejects unsigned or non-form requests", async () => {
@@ -50,6 +51,6 @@ describe("Twilio webhook signatures", () => {
       body: JSON.stringify({ from: "+919000000000", body: "ETA R1" }),
     });
 
-    expect(await verifyTwilioSignature(request, token)).toBe(false);
+    assert.equal(await verifyTwilioSignature(request, token), false);
   });
 });
