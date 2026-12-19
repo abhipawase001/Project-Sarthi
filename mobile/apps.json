@@ -1,0 +1,26 @@
+{
+  "defaultUrl": "https://project-sarthi.vercel.app",
+  "apps": [
+    {
+      "slug": "passenger",
+      "apkName": "sarthi-passenger.apk",
+      "appId": "in.sarthi.passenger",
+      "appName": "Sarthi Passenger",
+      "path": "/live"
+    },
+    {
+      "slug": "driver",
+      "apkName": "sarthi-driver.apk",
+      "appId": "in.sarthi.driver",
+      "appName": "Sarthi Driver",
+      "path": "/driver"
+    },
+    {
+      "slug": "depot-admin",
+      "apkName": "sarthi-depot-admin.apk",
+      "appId": "in.sarthi.depot",
+      "appName": "Sarthi Depot Admin",
+      "path": "/portal?tab=ops"
+    }
+  ]
+}

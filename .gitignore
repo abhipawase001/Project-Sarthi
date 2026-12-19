@@ -31,3 +31,8 @@ dist-ssr
 *.sln
 *.sw?
 .vercel
+
+# Android / Capacitor shells & build outputs
+mobile/node_modules
+mobile/.build
+apks

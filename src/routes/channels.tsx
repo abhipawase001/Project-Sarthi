@@ -104,7 +104,7 @@ function TwilioSetup() {
   const getStatus = useServerFn(smsProviderStatus);
   const [status, setStatus] = useState<Awaited<ReturnType<typeof getStatus>> | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
-  const [origin, setOrigin] = useState("https://project-sarthi.lovable.app");
+  const [origin, setOrigin] = useState("https://project-sarthi.vercel.app");
 
   useEffect(() => {
     if (typeof window !== "undefined") setOrigin(window.location.origin);

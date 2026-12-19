@@ -1,0 +1,14 @@
+{
+  "name": "sarthi-mobile-shells",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor Android debug-APK shells for Sarthi (Passenger, Driver, Depot Admin)",
+  "scripts": {
+    "build:apks": "node ./build-apks.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  }
+}

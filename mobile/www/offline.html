@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{{APP_NAME}} — Offline</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #191d1c;
+        color: #f4f7f6;
+        font-family: system-ui, -apple-system, sans-serif;
+        padding: 24px;
+      }
+      .card {
+        max-width: 360px;
+        width: 100%;
+        padding: 24px;
+        border-radius: 16px;
+        background: #222826;
+        border: 1px solid #333c39;
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 20px;
+      }
+      p {
+        margin: 0 0 20px;
+        color: #9ba8a4;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      a {
+        display: inline-block;
+        padding: 10px 18px;
+        border-radius: 10px;
+        background: #10b981;
+        color: #081510;
+        font-weight: 600;
+        text-decoration: none;
+        font-size: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>{{APP_NAME}}</h1>
+      <p>Unable to reach Sarthi right now. Check your mobile data or Wi-Fi connection and retry.</p>
+      <a href="{{TARGET_URL}}">Retry Connection</a>
+    </main>
+  </body>
+</html>

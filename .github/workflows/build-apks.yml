@@ -1,0 +1,71 @@
+name: Build Android APKs
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "Published Sarthi web URL for Capacitor shells"
+        required: false
+        default: "https://project-sarthi.vercel.app"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apks:
+    runs-on: ubuntu-latest
+    env:
+      SARTHI_APP_URL: ${{ inputs.app_url || 'https://project-sarthi.vercel.app' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-sarthi-${{ hashFiles('mobile/package.json', 'mobile/package-lock.json') }}
+          restore-keys: |
+            gradle-sarthi-
+
+      - name: Install Capacitor mobile dependencies
+        run: npm --prefix mobile install
+
+      - name: Install Android SDK 34 platform & build-tools
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+          printf 'y\n%.0s' $(seq 1 30) | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
+          printf 'y\n%.0s' $(seq 1 30) | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+
+      - name: Build Passenger, Driver, and Depot Admin APKs
+        run: bash scripts/build-apks.sh
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: sarthi-android-apks
+          path: apks/*.apk
+          if-no-files-found: error
+
+      - name: Attach APKs to GitHub Release on version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: apks/*.apk
